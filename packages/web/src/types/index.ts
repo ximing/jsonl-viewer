@@ -9,7 +9,9 @@ export interface FileData {
   id: string; // 唯一标识（UUID）
   name: string; // 文件名（可重命名）
   originalName: string; // 原始文件名
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   lines: any[]; // 原始 JSON 数据
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   filteredLines: any[]; // 过滤后的数据
   searchText: string; // 该文件的搜索关键词
   sortOrder: 'asc' | 'desc'; // 排序顺序
@@ -69,6 +71,7 @@ export interface ProgressMessage {
 export interface CompleteMessage {
   type: 'complete';
   fileId: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   lines: any[];
   errors: Array<{ line: number; error: string }>;
 }
