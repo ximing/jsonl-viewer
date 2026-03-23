@@ -1,32 +1,4 @@
-import { useEffect, useState } from 'react';
-
 export default function App() {
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => {
-    // PWA service worker registration
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then(() => {
-          console.log('Service Worker registered successfully');
-        })
-        .catch((error) => {
-          console.log('Service Worker registration failed:', error);
-        });
-    }
-
-    setIsReady(true);
-  }, []);
-
-  if (!isReady) {
-    return (
-      <div className="min-h-screen bg-zinc-900 flex items-center justify-center">
-        <div className="text-white">Loading...</div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-zinc-900 text-white">
       <header className="bg-zinc-800 border-b border-zinc-700 px-6 py-4">
