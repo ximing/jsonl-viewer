@@ -9,7 +9,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light dark;
 }
 
 html,
@@ -41,10 +41,6 @@ body {
 
   ::-webkit-scrollbar-thumb {
     @apply bg-zinc-700 rounded hover:bg-zinc-600;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-zinc-600;
   }
 
   /* Selection styling */
@@ -207,28 +203,12 @@ body {
     @apply transition-all duration-300 ease-in-out;
   }
 
-  /* Loading animation */
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
+  /* Loading animation - using custom speed with Tailwind's spin */
   .animate-spin-slow {
     animation: spin 1s linear infinite;
   }
 
-  /* Pulse animation */
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.5;
-    }
-  }
-
+  /* Pulse animation - using custom speed with Tailwind's pulse */
   .animate-pulse-slow {
     animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
