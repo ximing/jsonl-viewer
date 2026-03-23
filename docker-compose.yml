@@ -1,0 +1,10 @@
+services:
+  jsonl-viewer:
+    container_name: jsonl-viewer
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: jsonl-viewer:local
+    ports:
+      - "8080:80"
+    restart: unless-stopped
