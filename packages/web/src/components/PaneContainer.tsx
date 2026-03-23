@@ -1,14 +1,18 @@
 /**
  * PaneContainer component
- * Recursive container for tab groups and split panes
+ * Recursive container for tab groups and split panes.
+ * Includes DropZone overlays for drag-to-split functionality.
  */
 
+import { useState } from 'react';
+import { useDndMonitor } from '@dnd-kit/core';
 import { useAppContext } from '../contexts/AppContext';
 import { PaneLayout } from '../types';
 import { TabBar } from './TabBar';
 import { FileViewer } from './FileViewer';
 import { ResizeHandle } from './ResizeHandle';
 import { EmptyState } from './EmptyState';
+import { DropZone } from './DropZone';
 
 interface PaneContainerProps {
   pane: PaneLayout;
@@ -17,9 +21,16 @@ interface PaneContainerProps {
 
 export function PaneContainer({ pane, depth = 0 }: PaneContainerProps) {
   const { state, dispatch } = useAppContext();
+  const [isAnyDragActive, setIsAnyDragActive] = useState(false);
+
+  // Monitor global drag events to show/hide drop zones
+  useDndMonitor({
+    onDragStart: () => setIsAnyDragActive(true),
+    onDragEnd: () => setIsAnyDragActive(false),
+    onDragCancel: () => setIsAnyDragActive(false),
+  });
 
   const handleTabClose = (fileId: string, _paneId: string) => {
-    // REMOVE_FILE action will also update layout
     dispatch({ type: 'REMOVE_FILE', payload: { fileId } });
   };
 
@@ -35,7 +46,7 @@ export function PaneContainer({ pane, depth = 0 }: PaneContainerProps) {
     const activeFileId = pane.activeFileId ?? fileIds[0];
 
     return (
-      <div className="flex flex-col h-full min-h-0 bg-zinc-900">
+      <div className="flex flex-col h-full min-h-0 bg-zinc-900 relative">
         {fileIds.length > 0 && (
           <TabBar
             pane={{ ...pane, activeFileId }}
@@ -44,7 +55,7 @@ export function PaneContainer({ pane, depth = 0 }: PaneContainerProps) {
           />
         )}
 
-        <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-hidden relative">
           {activeFileId ? (
             <FileViewer fileId={activeFileId} />
           ) : (
@@ -53,6 +64,17 @@ export function PaneContainer({ pane, depth = 0 }: PaneContainerProps) {
               title="没有打开的文件"
               description="从侧边栏选择文件，或拖拽 .jsonl 文件到此处"
             />
+          )}
+
+          {/* Drop zones shown during drag */}
+          {isAnyDragActive && (
+            <div className="absolute inset-0 pointer-events-none">
+              <DropZone paneId={pane.id} position="top" isActive={isAnyDragActive} />
+              <DropZone paneId={pane.id} position="bottom" isActive={isAnyDragActive} />
+              <DropZone paneId={pane.id} position="left" isActive={isAnyDragActive} />
+              <DropZone paneId={pane.id} position="right" isActive={isAnyDragActive} />
+              <DropZone paneId={pane.id} position="center" isActive={isAnyDragActive} />
+            </div>
           )}
         </div>
       </div>
