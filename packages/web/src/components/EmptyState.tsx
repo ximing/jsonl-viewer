@@ -16,7 +16,9 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action, className = '' }: EmptyStateProps) {
   return (
-    <div className={`flex flex-col items-center justify-center py-16 px-4 text-center ${className}`}>
+    <div
+      className={`flex flex-col items-center justify-center py-16 px-4 text-center ${className}`}
+    >
       {icon && <div className="text-5xl mb-4 text-zinc-500">{icon}</div>}
       <h3 className="text-base font-semibold text-zinc-300 mb-1">{title}</h3>
       {description && <p className="text-sm text-zinc-500 max-w-xs">{description}</p>}
@@ -48,20 +50,10 @@ export function NoFilesEmptyState({ onUpload }: { onUpload: () => void }) {
 
 export function NoSearchResultsEmptyState({ searchText }: { searchText: string }) {
   return (
-    <EmptyState
-      icon="🔍"
-      title="未找到匹配项"
-      description={`没有包含 "${searchText}" 的行`}
-    />
+    <EmptyState icon="🔍" title="未找到匹配项" description={`没有包含 "${searchText}" 的行`} />
   );
 }
 
 export function EmptyFileEmptyState() {
-  return (
-    <EmptyState
-      icon="📄"
-      title="文件为空"
-      description="该文件不包含任何 JSON 行"
-    />
-  );
+  return <EmptyState icon="📄" title="文件为空" description="该文件不包含任何 JSON 行" />;
 }

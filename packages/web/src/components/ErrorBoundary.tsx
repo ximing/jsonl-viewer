@@ -48,9 +48,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <p className="text-sm text-zinc-400 mb-1 max-w-sm">
             {this.state.error?.message || '未知错误'}
           </p>
-          <p className="text-xs text-zinc-500 mb-4">
-            请尝试刷新页面，或点击下方按钮重置该组件
-          </p>
+          <p className="text-xs text-zinc-500 mb-4">请尝试刷新页面，或点击下方按钮重置该组件</p>
           <button
             onClick={this.handleReset}
             className="px-4 py-2 rounded-lg bg-zinc-700 hover:bg-zinc-600 text-white text-sm font-medium transition-colors"
