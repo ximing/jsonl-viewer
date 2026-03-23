@@ -1,0 +1,10 @@
+{
+  "name": "jsonl-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "check": "pnpm --filter web check"
+  }
+}
