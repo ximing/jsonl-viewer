@@ -7,13 +7,7 @@ import { useState, useCallback } from 'react';
 import { FileData, UploadProgress } from '../types';
 import { useFileWorker } from './useFileWorker';
 import { useIndexedDB } from './useIndexedDB';
-import {
-  validateJsonlFile,
-  readFileAsText,
-  createFileData,
-  getUniqueName,
-  generateUniqueId,
-} from '../utils/file';
+import { validateJsonlFile, readFileAsText, createFileData, generateUniqueId } from '../utils/file';
 
 /**
  * Upload result for a single file
@@ -133,7 +127,7 @@ export function useFileUpload(): UseFileUploadReturn {
           // Parse file using worker
           await new Promise<void>((resolve, reject) => {
             parseFile(fileId, content, {
-              onProgress: (id, percent, parsedLines) => {
+              onProgress: (id, percent) => {
                 updateProgress(id, {
                   percent: 10 + Math.floor(percent * 0.8), // 10% to 90%
                 });
@@ -148,9 +142,7 @@ export function useFileUpload(): UseFileUploadReturn {
                   // Create FileData object
                   const allExistingNames = [
                     ...existingFileNames,
-                    ...results
-                      .filter((r) => r.success && r.fileData)
-                      .map((r) => r.fileData!.name),
+                    ...results.filter((r) => r.success && r.fileData).map((r) => r.fileData!.name),
                   ];
 
                   const fileData = createFileData(file, result.lines, allExistingNames);
@@ -228,12 +220,15 @@ export function useFileUpload(): UseFileUploadReturn {
   /**
    * Cancel an ongoing upload
    */
-  const cancelUpload = useCallback((fileId: string) => {
-    updateProgress(fileId, {
-      status: 'error',
-      error: 'Upload cancelled',
-    });
-  }, [updateProgress]);
+  const cancelUpload = useCallback(
+    (fileId: string) => {
+      updateProgress(fileId, {
+        status: 'error',
+        error: 'Upload cancelled',
+      });
+    },
+    [updateProgress]
+  );
 
   /**
    * Clear all progress

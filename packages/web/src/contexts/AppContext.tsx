@@ -195,10 +195,7 @@ function addFileToLayout(layout: PaneLayout, fileId: string): PaneLayout {
   if (layout.children && layout.children.length > 0) {
     return {
       ...layout,
-      children: [
-        addFileToLayout(layout.children[0], fileId),
-        ...layout.children.slice(1),
-      ],
+      children: [addFileToLayout(layout.children[0], fileId), ...layout.children.slice(1)],
     };
   }
 
@@ -211,9 +208,8 @@ function addFileToLayout(layout: PaneLayout, fileId: string): PaneLayout {
 function removeFileFromLayout(layout: PaneLayout, fileId: string): PaneLayout {
   if (layout.type === 'tab') {
     const fileIds = (layout.fileIds || []).filter((id) => id !== fileId);
-    const activeFileId = layout.activeFileId === fileId
-      ? fileIds[0] || undefined
-      : layout.activeFileId;
+    const activeFileId =
+      layout.activeFileId === fileId ? fileIds[0] || undefined : layout.activeFileId;
 
     return {
       ...layout,
@@ -258,16 +254,9 @@ interface AppProviderProps {
  * Provider component
  */
 export function AppProvider({ children, initialState: providedInitialState }: AppProviderProps) {
-  const [state, dispatch] = useReducer(
-    appReducer,
-    providedInitialState || initialState
-  );
+  const [state, dispatch] = useReducer(appReducer, providedInitialState || initialState);
 
-  return (
-    <AppContext.Provider value={{ state, dispatch }}>
-      {children}
-    </AppContext.Provider>
-  );
+  return <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>;
 }
 
 /**

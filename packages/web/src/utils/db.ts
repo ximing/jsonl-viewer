@@ -124,10 +124,7 @@ export async function saveFiles(files: FileData[]): Promise<void> {
   const db = await openDatabase();
   const tx = db.transaction(STORE_NAME, 'readwrite');
 
-  await Promise.all([
-    ...files.map((file) => tx.store.put(file)),
-    tx.done,
-  ]);
+  await Promise.all([...files.map((file) => tx.store.put(file)), tx.done]);
 }
 
 /**
@@ -145,10 +142,7 @@ export async function deleteFiles(ids: string[]): Promise<void> {
   const db = await openDatabase();
   const tx = db.transaction(STORE_NAME, 'readwrite');
 
-  await Promise.all([
-    ...ids.map((id) => tx.store.delete(id)),
-    tx.done,
-  ]);
+  await Promise.all([...ids.map((id) => tx.store.delete(id)), tx.done]);
 }
 
 /**
@@ -259,8 +253,20 @@ export async function getFilesSorted(
   order: 'asc' | 'desc' = 'desc'
 ): Promise<FileData[]> {
   const db = await openDatabase();
-  const indexName = sortBy === 'name' ? 'by-name' : sortBy === 'created' ? 'by-created' : 'by-updated';
-  const direction = order === 'asc' ? 'next' : 'prev';
+  const indexName =
+    sortBy === 'name' ? 'by-name' : sortBy === 'created' ? 'by-created' : 'by-updated';
+  const direction: IDBCursorDirection = order === 'asc' ? 'next' : 'prev';
 
-  return db.getAllFromIndex(STORE_NAME, indexName, undefined, { direction });
+  const tx = db.transaction(STORE_NAME, 'readonly');
+  const index = tx.store.index(indexName);
+  const cursor = await index.openCursor(null, direction);
+  const results: FileData[] = [];
+
+  if (cursor) {
+    for await (const c of tx.store.index(indexName).iterate(null, direction)) {
+      results.push(c.value);
+    }
+  }
+
+  return results;
 }

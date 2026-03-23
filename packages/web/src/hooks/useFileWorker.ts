@@ -4,7 +4,7 @@
  */
 
 import { useRef, useCallback, useEffect } from 'react';
-import { ParseRequest, WorkerMessage, UploadProgress } from '../types';
+import { ParseRequest, WorkerMessage } from '../types';
 
 /**
  * Worker parsing result
