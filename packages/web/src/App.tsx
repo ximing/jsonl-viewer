@@ -1,29 +1,25 @@
+/**
+ * Root application component
+ * Manages top-level routing between WelcomePage and main viewer layout
+ */
+
+import { AppProvider } from './contexts/AppContext';
+import { WelcomePage } from './components/WelcomePage';
+
+function AppContent() {
+  // For now, always show the WelcomePage as the entry point.
+  // The full layout (sidebar + viewer) will be added in Task 13-17.
+  return (
+    <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white flex flex-col">
+      <WelcomePage />
+    </div>
+  );
+}
+
 export default function App() {
   return (
-    <div className="min-h-screen bg-zinc-900 text-white">
-      <header className="bg-zinc-800 border-b border-zinc-700 px-6 py-4">
-        <h1 className="text-2xl font-bold">JSONL Viewer</h1>
-        <p className="text-zinc-400 text-sm">
-          Fast JSONL file viewer with filtering and virtual scrolling
-        </p>
-      </header>
-
-      <main className="p-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-zinc-800 rounded-lg border border-zinc-700 p-8">
-            <h2 className="text-lg font-semibold mb-4">Welcome to JSONL Viewer</h2>
-            <p className="text-zinc-300 mb-4">
-              This is the basic application structure. More features coming soon!
-            </p>
-            <div className="bg-zinc-900 rounded p-4 text-sm text-zinc-400">
-              <p>• React 18 with TypeScript</p>
-              <p>• Tailwind CSS for styling</p>
-              <p>• Vite for fast builds</p>
-              <p>• PWA support enabled</p>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
   );
 }
