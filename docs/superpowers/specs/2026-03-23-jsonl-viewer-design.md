@@ -76,6 +76,9 @@ jsonl-viewer/
 │   └── nginx.conf                 # Nginx 配置
 ├── pnpm-workspace.yaml
 ├── package.json                   # 根 package.json
+├── eslint.config.js               # ESLint 9 配置（扁平配置）
+├── .prettierrc                    # Prettier 配置
+├── .prettierignore                # Prettier 忽略文件
 ├── .gitignore
 └── README.md
 ```
@@ -89,6 +92,13 @@ jsonl-viewer/
 - @tanstack/react-virtual（虚拟滚动）
 - idb（IndexedDB 封装库）
 - vite-plugin-pwa（PWA 支持）
+- dnd-kit（拖拽功能）
+- framer-motion（动画）
+
+**代码质量工具：**
+- ESLint 9（扁平配置）
+- Prettier（代码格式化）
+- TypeScript 严格模式
 
 **Web 服务器：**
 - Nginx（生产环境）
@@ -748,14 +758,163 @@ useLayout()
 useSearch()
 ```
 
+## 代码质量标准
+
+### ESLint 9 配置
+
+使用 ESLint 9 的扁平配置（Flat Config）格式。
+
+**eslint.config.js：**
+```javascript
+import js from '@eslint/js';
+import tsPlugin from '@typescript-eslint/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
+import reactPlugin from 'eslint-plugin-react';
+import reactHooksPlugin from 'eslint-plugin-react-hooks';
+import prettierConfig from 'eslint-config-prettier';
+
+export default [
+  js.configs.recommended,
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parser: tsParser,
+      parserOptions: {
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+    },
+    plugins: {
+      '@typescript-eslint': tsPlugin,
+      'react': reactPlugin,
+      'react-hooks': reactHooksPlugin,
+    },
+    rules: {
+      ...tsPlugin.configs.recommended.rules,
+      ...reactPlugin.configs.recommended.rules,
+      ...reactHooksPlugin.configs.recommended.rules,
+      'react/react-in-jsx-scope': 'off', // React 18 不需要
+      '@typescript-eslint/no-explicit-any': 'warn', // 允许 any 但警告
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+    settings: {
+      react: {
+        version: 'detect',
+      },
+    },
+  },
+  prettierConfig, // 禁用与 Prettier 冲突的规则
+];
+```
+
+### Prettier 配置
+
+**.prettierrc：**
+```json
+{
+  "semi": true,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "arrowParens": "always"
+}
+```
+
+**.prettierignore：**
+```
+dist
+node_modules
+pnpm-lock.yaml
+.github
+docker
+```
+
+### TypeScript 配置
+
+**tsconfig.json（严格模式）：**
+```json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* 严格模式 */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    /* 模块解析 */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* 路径别名 */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}
+```
+
+### 代码检查脚本
+
+**package.json scripts：**
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint . --ext ts,tsx --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,md}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,md}\"",
+    "type-check": "tsc --noEmit",
+    "check": "pnpm run type-check && pnpm run lint && pnpm run format:check"
+  }
+}
+```
+
+### Git Hooks（可选）
+
+使用 `husky` + `lint-staged` 在提交前自动检查：
+
+**package.json：**
+```json
+{
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ]
+  }
+}
+```
+
 ## 开发计划
 
 ### 阶段 1：基础架构（1-2 天）
 - [ ] 初始化 pnpm workspace
 - [ ] 配置 Vite + React + TypeScript
+- [ ] 配置 ESLint 9（扁平配置）+ Prettier
 - [ ] 配置 Tailwind CSS
 - [ ] 搭建基础组件结构
 - [ ] 实现 Context 状态管理
+- [ ] 配置 TypeScript 严格模式
 
 ### 阶段 2：核心功能（3-4 天）
 - [ ] 实现文件拖拽上传
@@ -795,7 +954,102 @@ useSearch()
 - [ ] 编写 GitHub Actions
 - [ ] 测试部署流程
 
+### 阶段 8：代码质量验证（最终阶段）
+- [ ] 运行 `pnpm run type-check` 确保 TypeScript 无错误
+- [ ] 运行 `pnpm run lint` 确保 ESLint 无错误
+- [ ] 运行 `pnpm run format:check` 确保代码格式符合 Prettier 规范
+- [ ] 修复所有类型错误和 lint 错误
+- [ ] 确保 `pnpm run check` 完全通过
+
 **总计：11-15 天**
+
+## 项目完成标准
+
+项目必须满足以下所有标准才能视为完成：
+
+### 功能完整性
+- ✅ 支持拖拽上传 .jsonl 文件
+- ✅ 支持多文件并行展示
+- ✅ 支持 Tab 和分栏布局（拖拽分栏）
+- ✅ 支持文本搜索过滤
+- ✅ 支持虚拟滚动（1万行流畅）
+- ✅ 支持双视图模式（raw/pretty）
+- ✅ 支持排序控制（升序/降序）
+- ✅ 支持 IndexedDB 持久化
+- ✅ 支持文件管理（重命名/删除/导出）
+- ✅ 支持 PWA 安装
+- ✅ 支持暗色主题
+
+### 代码质量标准（必须全部通过）
+
+**1. TypeScript 类型检查通过：**
+```bash
+pnpm run type-check
+# 输出：✓ No TypeScript errors
+```
+- 所有 TypeScript 类型错误已修复
+- 启用严格模式（strict: true）
+- 无 `@ts-ignore` 或 `@ts-expect-error`（除非有充分理由并附注释）
+
+**2. ESLint 检查通过：**
+```bash
+pnpm run lint
+# 输出：✓ No linting errors
+```
+- 所有 ESLint 错误已修复
+- 警告数量为 0（--max-warnings 0）
+- 代码符合 ESLint 规则
+
+**3. Prettier 格式检查通过：**
+```bash
+pnpm run format:check
+# 输出：✓ All files formatted
+```
+- 所有文件已格式化
+- 代码风格一致
+
+**4. 综合检查通过：**
+```bash
+pnpm run check
+# 等同于依次运行：type-check + lint + format:check
+# 输出：✓ All checks passed
+```
+
+**5. 构建成功：**
+```bash
+pnpm run build
+# 输出：✓ Build completed successfully
+```
+- 构建无错误
+- 生成的 dist 目录包含所有必要文件
+
+### 部署标准
+- ✅ Docker 镜像构建成功
+- ✅ GitHub Actions 工作流运行成功
+- ✅ 本地 Docker 容器运行正常
+- ✅ 应用可通过浏览器访问
+
+### 性能标准
+- 首次加载时间 < 2s
+- 1万行文件解析时间 < 3s
+- 虚拟滚动 FPS > 55
+- Docker 镜像大小 < 60MB
+
+### 最终验收清单
+
+在提交项目前，必须确认以下所有项：
+
+- [ ] 所有功能已实现并可正常使用
+- [ ] `pnpm run type-check` 通过（0 errors）
+- [ ] `pnpm run lint` 通过（0 errors, 0 warnings）
+- [ ] `pnpm run format:check` 通过
+- [ ] `pnpm run build` 成功
+- [ ] Docker 镜像构建成功
+- [ ] 本地测试通过（上传文件、搜索、分栏、PWA 安装等）
+- [ ] 代码已提交到 git
+- [ ] README.md 包含使用说明
+
+**完成定义：** 所有上述验收清单项目打勾 ✅
 
 ## 技术风险与缓解
 
@@ -819,35 +1073,9 @@ useSearch()
 
 ### 风险 4：拖拽分栏实现复杂度高
 **缓解措施：**
-- 使用成熟的拖拽库（react-dnd 或 dnd-kit）
+- 使用成熟的拖拽库（dnd-kit）
 - 限制最大面板数量（4 个）
 - 提供简化的布局预设
-
-## 成功标准
-
-### 功能完整性
-- ✅ 支持拖拽上传 .jsonl 文件
-- ✅ 支持多文件并行展示
-- ✅ 支持 Tab 和分栏布局
-- ✅ 支持文本搜索过滤
-- ✅ 支持虚拟滚动（1万行流畅）
-- ✅ 支持双视图模式
-- ✅ 支持 IndexedDB 持久化
-- ✅ 支持文件管理（重命名/删除/导出）
-- ✅ 支持 PWA 安装
-- ✅ 支持暗色主题
-
-### 性能指标
-- 首次加载时间 < 2s
-- 1万行文件解析时间 < 3s
-- 虚拟滚动 FPS > 55
-- Docker 镜像大小 < 60MB
-
-### 用户体验
-- 直观的拖拽交互
-- 清晰的错误提示
-- 流畅的动画效果
-- 响应式布局（支持移动端）
 
 ## 未来扩展
 
