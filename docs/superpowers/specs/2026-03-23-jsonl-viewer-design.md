@@ -159,14 +159,18 @@ interface FileData {
 
 interface PaneLayout {
   id: string;
-  fileIds: string[];       // 该面板包含的文件（Tab 组）
-  direction: 'row' | 'column';  // 分割方向
+  type: 'tab' | 'split';   // 面板类型：Tab 组或分割容器
+  // Tab 模式
+  fileIds?: string[];      // 该面板包含的文件（Tab 组）
+  // Split 模式（递归树形结构）
+  direction?: 'row' | 'column';  // 分割方向
+  children?: PaneLayout[]; // 子面板（支持嵌套分割）
   size: number;            // 占比（百分比）
 }
 
 interface AppState {
   files: FileData[];       // 所有打开的文件
-  layout: PaneLayout[];    // 布局树结构
+  layout: PaneLayout;      // 根布局节点（树形结构）
   viewMode: 'raw' | 'pretty';  // 全局视图模式
   theme: 'dark';           // 全局主题
 }
@@ -206,8 +210,8 @@ interface AppState {
 
 **面板功能：**
 - 每个面板独立的虚拟滚动
-- 每个文件独立的搜索框和过滤
-- 全局共享：viewMode、theme、sortOrder
+- 每个文件独立的搜索框、过滤和排序
+- 全局共享：viewMode、theme
 
 #### 布局持久化
 - 使用 localStorage 保存布局配置
@@ -221,7 +225,7 @@ interface AppState {
 - 验证文件扩展名（.jsonl）
 - 显示拖拽悬停效果
 - 显示上传进度（大文件时）
-- 文件名去重处理
+- 文件名去重处理：如 `file.jsonl` 已存在，则命名为 `file (2).jsonl`，依次递增
 
 #### 文本过滤
 - 每个文件独立的搜索框
@@ -234,8 +238,12 @@ interface AppState {
 - 使用 `@tanstack/react-virtual`
 - 每个面板独立滚动实例
 - 固定行高模式（raw 模式：80px/行）
-- 动态行高支持（pretty 模式）
-- 仅渲染可见区域 + 上下缓冲区
+- 动态行高支持（pretty 模式）：
+  - 使用 `@tanstack/react-virtual` 的 `estimateSize` 功能
+  - 初始预估高度：100px
+  - 渲染后测量实际高度并缓存
+  - 滚动时动态调整位置
+- 仅渲染可见区域 + 上下缓冲区（overscan: 5 行）
 
 #### 双视图模式
 - **Raw 模式**：`<pre>{JSON.stringify(line)}</pre>`
@@ -244,8 +252,113 @@ interface AppState {
 
 #### 排序控制
 - 按行号排序（原始顺序 vs 倒序）
-- 切换按钮控制
-- 全局应用
+- 每个文件独立的排序控制（支持不同文件使用不同排序）
+- 切换按钮在每个文件的工具栏中
+
+#### 大文件解析（Web Worker）
+
+**问题：** 大文件（接近 1万行）的 JSON 解析可能阻塞主线程，导致 UI 卡顿。
+
+**解决方案：** 使用 Web Worker 在后台线程解析文件
+
+**架构设计：**
+```
+主线程                          Worker 线程
+  ↓                               ↓
+读取文件内容（File API）
+  ↓
+postMessage(fileContent) ────→  接收文件内容
+                                  ↓
+                                逐行解析 JSON
+                                  ↓
+                                每 1000 行报告进度
+                                  ↓
+onMessage(progress) ←──────── postMessage({ type: 'progress', percent: 50 })
+  ↓
+更新进度条
+                                  ↓
+                                解析完成
+                                  ↓
+onMessage(result) ←────────── postMessage({ type: 'complete', lines: [...] })
+  ↓
+存储到 IndexedDB
+```
+
+**通信协议：**
+```typescript
+// 主线程 → Worker
+interface ParseRequest {
+  type: 'parse';
+  content: string;
+  fileId: string;
+}
+
+// Worker → 主线程
+interface ProgressMessage {
+  type: 'progress';
+  fileId: string;
+  percent: number;
+  parsedLines: number;
+}
+
+interface CompleteMessage {
+  type: 'complete';
+  fileId: string;
+  lines: any[];
+  errors: { line: number; error: string }[];
+}
+
+interface ErrorMessage {
+  type: 'error';
+  fileId: string;
+  error: string;
+}
+```
+
+**降级策略：**
+- 文件小于 1000 行：直接在主线程解析（避免 Worker 开销）
+- Worker 不可用：降级为主线程解析 + 显示警告
+
+#### 拖拽分栏实现
+
+**库选型：dnd-kit**
+- 理由：
+  - 轻量级（~30KB gzipped）
+  - 性能优秀（基于 CSS transforms）
+  - TypeScript 支持完善
+  - 维护活跃（react-dnd 已不再积极维护）
+  - 支持触摸屏和键盘操作
+
+**拖拽交互流程：**
+```
+用户按住 Tab 开始拖拽
+  ↓
+Tab 显示半透明拖拽预览
+  ↓
+拖拽到屏幕边缘（距离边缘 < 50px）
+  ↓
+显示 Drop Zone 高亮区域（蓝色半透明遮罩）
+  ↓
+释放鼠标
+  ↓
+创建新的 PaneLayout 节点
+  ↓
+更新布局树结构
+  ↓
+动画过渡到新布局
+```
+
+**Drop Zone 设计：**
+- 上边缘：水平分割，新面板在上方
+- 下边缘：水平分割，新面板在下方
+- 左边缘：垂直分割，新面板在左侧
+- 右边缘：垂直分割，新面板在右侧
+- 中心区域：合并到当前面板的 Tab 组
+
+**视觉反馈：**
+- 拖拽中：Tab 半透明（opacity: 0.5）+ 光标变为 `grabbing`
+- Drop Zone 高亮：蓝色半透明遮罩（background: rgba(59, 130, 246, 0.2)）+ 边框（border: 2px dashed #3b82f6）
+- 动画：使用 `framer-motion` 实现平滑的布局过渡（300ms ease-in-out）
 
 ### 5. IndexedDB 持久化存储
 
@@ -270,6 +383,14 @@ Object Store: files
 - 支持最多 50 个文件或 100MB 总大小
 - 超出限制时提示用户清理
 - 使用 `idb` 库简化 API 操作
+- 存储配额检测：使用 `navigator.storage.estimate()` API 检查可用空间
+  ```typescript
+  const estimate = await navigator.storage.estimate();
+  const usagePercent = (estimate.usage / estimate.quota) * 100;
+  if (usagePercent > 80) {
+    // 提示用户清理
+  }
+  ```
 
 #### 文件管理功能
 
@@ -352,6 +473,15 @@ Object Store: files
 - 自动注入 manifest
 - 开发环境禁用（避免缓存干扰）
 
+## 国际化（i18n）
+
+**当前版本：** 仅支持中文界面
+
+**未来计划（V2）：**
+- 使用 `react-i18next` 实现多语言支持
+- 支持语言：中文、英文
+- 语言切换保存到 localStorage
+
 ## 错误处理与边界情况
 
 ### 1. 文件解析错误
@@ -404,6 +534,20 @@ Object Store: files
 - 应用仍可正常使用（非 PWA 模式）
 - 控制台记录错误
 
+### 5. 错误监控
+
+**当前版本：** 仅使用浏览器控制台记录错误
+
+**实现方式：**
+- 使用 React Error Boundary 捕获组件错误
+- 使用 `window.onerror` 捕获全局 JavaScript 错误
+- 使用 `window.onunhandledrejection` 捕获未处理的 Promise 错误
+- 错误信息记录到控制台，包含：错误类型、错误消息、堆栈跟踪、用户操作上下文
+
+**未来计划（V2）：**
+- 集成 Sentry 或其他错误监控服务
+- 收集生产环境错误统计
+
 ## Docker 部署与 CI/CD
 
 ### Dockerfile（多阶段构建）
@@ -445,6 +589,13 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # 安全头
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:;" always;
+
     # SPA 路由支持
     location / {
         try_files $uri $uri/ /index.html;
@@ -470,6 +621,8 @@ name: Build and Push Docker Image
 on:
   push:
     branches: [main]
+    tags:
+      - 'v*.*.*'  # 语义化版本标签（如 v1.0.0）
   pull_request:
     branches: [main]
 
@@ -478,6 +631,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKER_USERNAME }}/jsonl-viewer
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -493,12 +658,24 @@ jobs:
         with:
           context: .
           file: ./docker/Dockerfile
-          push: ${{ github.event_name == 'push' }}
-          tags: |
-            ${{ secrets.DOCKER_USERNAME }}/jsonl-viewer:latest
-            ${{ secrets.DOCKER_USERNAME }}/jsonl-viewer:${{ github.sha }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+```
+
+**版本发布流程：**
+```bash
+# 创建语义化版本标签
+git tag v1.0.0
+git push origin v1.0.0
+
+# 自动触发构建，生成以下镜像标签：
+# - username/jsonl-viewer:v1.0.0
+# - username/jsonl-viewer:1.0
+# - username/jsonl-viewer:latest
+# - username/jsonl-viewer:sha-abc1234
 ```
 
 ### 部署说明
